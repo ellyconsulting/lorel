@@ -558,8 +558,8 @@ const IC={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1
 const VIEWS=[['home','Übersicht'],['plan','Plan'],['analytics','Analytics'],['inspo','Inspo'],['brand','Brand']];
 const navHtml=VIEWS.map(([k,t])=>`<a href="#${k}" data-k="${k}"><svg viewBox="0 0 24 24">${IC[k]}</svg><span>${t}</span></a>`).join('');
 $('nav').innerHTML=navHtml;$('tabbar').innerHTML=navHtml;
-const ACC={ellyy_mi:['Elly','Elly','E'],lauraa_evers:['Laura','Laura','L'],moritz:['Moritz','Moritz','M'],thehustlehouse_lca:['Hustle House','HustleHouse','H'],champagnerundconversions:['Podcast','Podcast','C']};
-const HANDLE={moritz:'Moritz (Insta-Handle folgt)',ellyy_mi:'@ellyy_mi',lauraa_evers:'@lauraa.evers',thehustlehouse_lca:'@thehustlehouse.lca',champagnerundconversions:'@champagnerundconversions'};
+const ACC={ellyy_mi:['Elly','Elly','E'],lauraa_evers:['Laura','Laura','L'],moritzlanghanki:['Moritz','Moritz','M'],thehustlehouse_lca:['Hustle House','HustleHouse','H'],champagnerundconversions:['Podcast','Podcast','C']};
+const HANDLE={moritzlanghanki:'@moritzlanghanki',ellyy_mi:'@ellyy_mi',lauraa_evers:'@lauraa.evers',thehustlehouse_lca:'@thehustlehouse.lca',champagnerundconversions:'@champagnerundconversions'};
 let db=null,me=null,usr=null,uid=null;const members={};
 try{me=localStorage.getItem('lorel-me')}catch(e){}
 const ST=['Idee','In Arbeit','Dreh','Schnitt','Review','Geplant','Gepostet'];
