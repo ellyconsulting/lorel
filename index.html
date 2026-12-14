@@ -762,7 +762,7 @@ function kpi4(fol,T,Q,full,fk,sp,sub,folSub){const D=(k)=>full?dl(T[k],Q[k]):'';
   const net=fk?T.follows-(T.unfollows||0):null;const fs=fk?`${net>=0?'+':''}${nf(net)} netto (+${nf(T.follows)} / −${nf(T.unfollows||0)})`:'Follow-Daten erst ab 100 Followern';
   const sr=T.hasEng&&T.views?T.shares/T.views:null,sq=Q.hasEng&&Q.views?Q.shares/Q.views:null,er=T.hasEng&&T.views?T.eng/T.views:null,eq=Q.hasEng&&Q.views?Q.eng/Q.views:null;
   const dr=(a,b)=>full&&a!=null&&b?dl(a,b):'';
-  return `<div class="kpis k4">${tile('Follower',nf(fol),'','',fs)}${tile('Aufrufe',nf(T.views),D('views'),sp('views'),sub)}${tile('Share Rate',pct(sr),dr(sr,sq),'',T.hasEng?nf(T.shares)+' Shares pro 100 Aufrufe':'kommt mit dem nächsten Check')}${tile('Engagement',pct(er),dr(er,eq),'',T.hasEng?`${nf(T.likes)} Likes · ${nf(T.comments)} Komm. · ${nf(T.shares)} Shares · ${nf(T.saves)} Saves`:'')}</div>`}
+  return `<div class="kpis k4">${tile('Follower',nf(fol),'','',fs)}${tile('Aufrufe',nf(T.views),D('views'),sp('views'),sub)}${tile('Share Rate',pct(sr),dr(sr,sq),'',T.hasEng?'📤 '+(sr==null?'–':dec(sr*100))+' Shares pro 100 Aufrufe':'kommt mit dem nächsten Check')}${tile('Engagement',pct(er),dr(er,eq),'',T.hasEng?`❤️ ${nf(T.likes)} · 💬 ${nf(T.comments)} · 📤 ${nf(T.shares)} · 🔖 ${nf(T.saves)}`:'')}</div>`}
 const FZO={Muster:0,Test:1,Hypothese:2,Trend:3};const hidden={};let hideArm='';
 const hk=s=>'h'+[...String(s)].reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,7).toString(36);
 const xB=k=>`<button type="button" class="xh ${hideArm===k?'arm':''}" data-hide="${k}" aria-label="Entfernen" title="Entfernen">${hideArm===k?'Entfernen?':'✕'}</button>`;
@@ -824,7 +824,7 @@ function lCard(){const acc=cur==='all'?null:ACC[cur][0];
   const own=learn.filter(l=>!acc||l.account===acc||l.account==='Alle').slice(0,5);
   const lt=latest&&(cur==='all'||cur==='ellyy_mi')?(latest.tests||[]):[];
   return `<div class="card"><h3>Learnings & nächste Tests <a class="sm" href="#brand">+ festhalten</a></h3>${own.length?`<ul class="clean">${own.map(l=>`<li>${esc(l.text)} <span class="s">· ${esc(l.account||'')}${l.source?', '+esc(l.source):''}</span></li>`).join('')}</ul>`:`<p class="s">Noch keine Learnings${acc?' für '+esc(acc):''}. Mit „+ festhalten“ unter Brand eintragen.</p>`}${lt.length?`<h4>Nächste Tests</h4><ul class="clean">${lt.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}</div>`}
-const COLS=[['date','Datum'],['caption','Post'],['type','Typ'],['views','Aufrufe'],['reach','Erreicht'],['watch','Watchtime'],['skip','Skip-Rate'],['likes','Likes'],['comments','Komm.'],['shares','Shares'],['saves','Saves'],['sr','Share Rate'],['er','Engagement']];
+const COLS=[['date','Datum'],['caption','Post'],['type','Typ'],['views','Aufrufe'],['reach','Erreicht'],['watch','Watchtime'],['skip','Skip-Rate'],['likes','❤️ Likes'],['comments','💬 Komm.'],['shares','📤 Shares'],['saves','🔖 Saves'],['sr','Share Rate'],['er','Engagement']];
 function sv(p,k,x){if(k==='sr')return srOf(p);if(k==='er')return erOf(p);if(k==='date'||k==='caption'||k==='type')return String(p[k]||'');return val(p[k])}
 function renderAcc(){
   const x=dataBy[cur];const [name,cls]=ACC[cur];
@@ -901,12 +901,12 @@ dash.addEventListener('click',e=>{
 });
 function openPost(o){const p=o.p,x=dataBy[o.u];if(!x)return;const [name,cls]=ACC[o.u];
   const avg=k=>{const a=(x.posts||[]).map(q=>val(q[k])).filter(v=>v!=null);return a.length?a.reduce((s,v)=>s+v,0)/a.length:null};
-  const rows=[['views','Aufrufe'],['reach','Erreichte Konten'],['watch','Watchtime (s)'],['skip','Skip-Rate (%)'],['shares','Shares'],['saves','Saves'],['likes','Likes'],['comments','Kommentare'],['follows','Follows']].filter(([k])=>val(p[k])!=null);
+  const rows=[['views','Aufrufe'],['reach','Erreichte Konten'],['watch','Watchtime (s)'],['skip','Skip-Rate (%)'],['shares','📤 Shares'],['saves','🔖 Saves'],['likes','❤️ Likes'],['comments','💬 Kommentare'],['follows','➕ Follows']].filter(([k])=>val(p[k])!=null);
   const m=xfOf(p,x),e=erOf(p),u=safeUrl(p.link);
   $('aSheet').innerHTML=`<div class="ah ${accC(cls)}"><span class="dot"></span><b>${esc(name)}</b><span class="s">${esc(dDe(p.date))}</span><span class="kk" style="margin-left:auto">${ki(p.type)}${esc(p.type||'')}</span></div>
   ${imgOf(p)?`<img class="pbig" src="${imgOf(p)}" alt="">`:''}<h3 style="margin:4px 0 0">${esc(p.caption||'Post')}</h3>
   <div class="pm p4"><div><span>Aufrufe</span><b>${val(p.views)!=null?nf(p.views):'–'}</b><small>${val(p.reach)!=null?nf(p.reach)+' Konten erreicht':''}</small></div><div><span>Ø Watchtime</span><b>${secs(p.watch)}</b><small>${p.type==='Reel'?'pro Aufruf':'nur bei Reels'}</small></div><div><span>Skip-Rate</span><b>${skp(p.skip)}</b><small>${p.type==='Reel'?'in den ersten 3 s weg':'nur bei Reels'}</small></div><div><span>Share Rate</span><b>${pct(srOf(p))}</b><small>${val(p.shares)!=null?nf(p.shares)+' Shares':''}</small></div></div>
-  <div class="eng"><span>Engagement <b>${pct(e)}</b></span><span>${nf(val(p.likes)||0)} Likes</span><span>${nf(val(p.comments)||0)} Kommentare</span><span>${nf(val(p.shares)||0)} Shares</span><span>${nf(val(p.saves)||0)} Saves</span></div>
+  <div class="eng"><span>Engagement <b>${pct(e)}</b></span><span>❤️ ${nf(val(p.likes)||0)} Likes</span><span>💬 ${nf(val(p.comments)||0)} Kommentare</span><span>📤 ${nf(val(p.shares)||0)} Shares</span><span>🔖 ${nf(val(p.saves)||0)} Saves</span></div>
   ${rvOf(p)?`<div class="rvb"><div class="rvr"><span>Hook</span>${sc10(rvOf(p).hs)}</div><p>${esc(rvOf(p).hook)}</p><div class="rvr"><span>Optik</span>${sc10(rvOf(p).vs)}</div><p>${esc(rvOf(p).visual)}</p>${rvOf(p).tip?`<p class="tip"><b>Tipp:</b> ${esc(rvOf(p).tip)}</p>`:''}</div>`:''}
   <table class="cmp"><thead><tr><th>Kennzahl</th><th class="n">Dieser Post</th><th class="n">Ø aller Posts</th><th>Vergleich</th></tr></thead><tbody>${rows.map(([k,l])=>{const a=avg(k),v=p[k];const r=a?v/a:null;return `<tr><td>${l}</td><td class="n"><b>${nf(v)}</b></td><td class="n">${a!=null?nf(Math.round(a)):'–'}</td><td>${r!=null?`<span class="dl ${r>=1?'up':'dn'}">${dec(r)}× Ø</span>`:'–'}</td></tr>`}).join('')}</tbody></table>
   <div class="acts">${u?`<a class="btn ghost" href="${u}">Auf Instagram öffnen</a>`:''}<button type="button" class="btn" id="aClose">Schließen</button></div>`;
