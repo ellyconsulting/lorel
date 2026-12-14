@@ -370,6 +370,13 @@ main{max-width:1180px}
 .idea .btn{min-height:34px;padding:7px 14px;font-size:13px}
 .chip{min-height:32px;padding:5px 13px;font-size:12.5px}
 .seg button{padding:6px 12px;font-size:13px}
+
+/* ===== KPI v5 ===== */
+.pm.p4{grid-template-columns:repeat(4,1fr)}@media(max-width:560px){.pm.p4{grid-template-columns:1fr 1fr}}
+.pm small{display:block;font-size:11px;color:var(--soft);margin-top:2px}
+.eng{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 4px;font-size:13px;color:var(--soft)}.eng b{color:var(--ink)}
+.kpi .ks{display:block!important;font-size:11px;color:var(--soft);margin-top:6px;line-height:1.35}
+.pt .pr small{font-weight:500;opacity:.8}
 details.more>summary{padding:14px 18px}
 ::selection{background:rgba(56,189,248,.35)}
 *{scrollbar-width:thin;scrollbar-color:#232934 transparent}
@@ -700,7 +707,7 @@ $('tf').addEventListener('submit',async e=>{
 $('tDel').addEventListener('click',async()=>{const b=$('tDel');if(!editId||!db)return;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Wirklich löschen?';return}try{await db.doc('tasks/'+editId).delete();closeT()}catch(err){tSt.textContent='Konnte nicht löschen.'}});
 
 const dash=$('dash');
-const MET={reach:['Reichweite','#1478c8'],views:['Views','#38bdf8'],profile_views:['Profilbesuche','#7c5cf0'],interactions:['Interaktionen','#e8578d'],follows:['Neue Follows','#f2a900']};
+const MET={views:['Aufrufe','#38bdf8'],reach:['Erreichte Konten','#1478c8'],profile_views:['Profilbesuche','#7c5cf0'],interactions:['Interaktionen','#e8578d'],follows:['Neue Follows','#f2a900']};
 const COL={Elly:'#1478c8',Laura:'#e8578d',HustleHouse:'#f2a900',Podcast:'#7c5cf0',Moritz:'#16a34a'};
 const PL={Reel:'Reels',Carousel:'Carousels',Bild:'Bilder'};
 let thumbs={},pgv='grid',review={posts:{},notes:[]},ideas={items:[]},moreOpen=localStorage.getItem('lb-more')==='1';
@@ -708,17 +715,21 @@ const rvOf=p=>{const r=review.posts&&review.posts[scOf(p.link)];return r&&typeof
 const sc10=(v)=>`<span class="sc"><i style="width:${Math.max(0,Math.min(10,+v||0))*10}%"></i></span><b>${esc(String(v))}/10</b>`;
 const scOf=l=>{const m=/\/(?:p|reel|tv)\/([^/?#]+)/.exec(String(l||''));return m?m[1]:''};
 const imgOf=p=>{const i=thumbs[scOf(p.link)];return typeof i==='string'&&/^[0-9a-f]{16,64}$/.test(i)?'/b/'+i+'.jpg':''};
-let metric='reach',sortK='date',sortD=-1,typeF='Alle',chartState=null,shown=[];
+let metric='views',sortK='date',sortD=-1,typeF='Alle',chartState=null,shown=[];
 const val=v=>typeof v==='number'&&v>=0?v:null;
 const dec=(n,d=1)=>Number(n).toFixed(d).replace('.',',');
-const erOf=p=>{const r=val(p.reach);if(!r)return null;const i=val(p.interactions);return (i!=null?i:(val(p.likes)||0)+(val(p.comments)||0)+(val(p.saves)||0)+(val(p.shares)||0))/r};
+const erOf=p=>{const r=val(p.views);if(!r)return null;const i=null;return (i!=null?i:(val(p.likes)||0)+(val(p.comments)||0)+(val(p.saves)||0)+(val(p.shares)||0))/r};
 const xfOf=(p,x)=>val(p.reach)!=null&&x&&x.followers?p.reach/x.followers:null;
+const srOf=p=>{const r=val(p.views),s=val(p.shares);return r&&s!=null?s/r:null};
+const pct=v=>v==null?'–':dec(v*100)+'%';
+const secs=v=>val(v)!=null?dec(v)+' s':'–';
+const skp=v=>val(v)!=null?dec(v)+'%':'–';
 function lastDay(){let m='';for(const u in dataBy){const d=dataBy[u].days;if(d&&d.length&&d[d.length-1].d>m)m=d[d.length-1].d}return m}
 function ensureRange(){if(rFrom&&rTo)return;const last=lastDay();if(!last)return;const t=new Date(last+'T12:00:00');const f=new Date(t);f.setDate(t.getDate()-(Number(per||7)-1));rFrom=ymd(f);rTo=last}
 function rangeDays(x){ensureRange();return ((x&&x.days)||[]).filter(d=>d.d>=rFrom&&d.d<=rTo)}
 function prevRange(){const a=new Date(rFrom+'T12:00:00'),b=new Date(rTo+'T12:00:00');const n=Math.round((b-a)/864e5)+1;const t=new Date(a);t.setDate(a.getDate()-1);const f=new Date(a);f.setDate(a.getDate()-n);return [ymd(f),ymd(t),n]}
 function prevDays(x){const [f,t]=prevRange();return ((x&&x.days)||[]).filter(d=>d.d>=f&&d.d<=t)}
-function tot(days){const o={};['reach','views','profile_views','interactions'].forEach(k=>o[k]=sumBy(days,k));o.follows=days.some(d=>d.follows>=0)?sumBy(days,'follows'):null;return o}
+function tot(days){const o={};['reach','views','profile_views','interactions','likes','comments','shares','saves'].forEach(k=>o[k]=sumBy(days,k));o.eng=o.likes+o.comments+o.shares+o.saves;o.hasEng=days.some(d=>'shares' in d);o.follows=days.some(d=>d.follows>=0)?sumBy(days,'follows'):null;o.unfollows=days.some(d=>d.unfollows>=0)?sumBy(days,'unfollows'):null;return o}
 const dl=(a,b)=>{if(a==null||b==null||!(b>0))return '';const p=Math.round((a-b)/b*100);return `<span class="dl ${p>=0?'up':'dn'}" title="gegenüber dem Zeitraum davor">${p>=0?'▲':'▼'} ${Math.abs(p)}%</span>`};
 const tile=(l,v,d,sp,sub)=>`<div class="kpi"><div class="l">${esc(l)}</div><div class="v">${esc(v)}${d}</div>${sp||'<svg viewBox="0 0 100 30"></svg>'}${sub?`<div class="ks">${esc(sub)}</div>`:''}</div>`;
 function postsFor(x){const all=(x.posts||[]).slice();const inR=all.filter(p=>p.date>=rFrom&&p.date<=rTo);return inR.length>=3?[inR,'im Zeitraum']:[all,'alle Posts seit 2024']}
@@ -726,8 +737,8 @@ function fmtStats(posts){const g={};posts.forEach(p=>{const t=p.type||'Bild';(g[
 function fmtCard(posts,label){const fs=fmtStats(posts);const mx=Math.max(1,...fs.map(f=>f.reach));
   return `<div class="card"><h3>Was funktioniert <small>Ø pro Post, ${esc(label)}</small></h3>${fs.length?`<div class="fm">${fs.map(f=>`<div class="fr"><b>${esc(PL[f.t]||f.t)}</b><span class="tr"><i class="${f.t==='Reel'?'reel':''}" style="width:${Math.max(3,Math.round(f.reach/mx*100))}%"></i></span><b>${nf(Math.round(f.reach))}</b><span class="s">${f.n<3?'<b style="color:var(--down)">zu wenig für ein Fazit</b> · ':''}${f.n} Posts · Ø ${dec(f.ss)} Saves+Shares · ${dec(f.er*100)}% Engagement</span></div>`).join('')}</div><div class="legend"><span>Balken = Ø Reichweite</span></div>`:'<div class="empty">Noch keine Posts.</div>'}</div>`}
 function insights(x,days,prev,posts){const out=[];const t=tot(days),q=tot(prev);
-  if(prev.length===days.length&&q.reach>0){const p=Math.round((t.reach-q.reach)/q.reach*100);out.push(`Reichweite ${p>=0?'+':''}${p}% gegenüber den ${days.length} Tagen davor.`)}
-  const best=posts.filter(p=>val(p.reach)!=null).sort((a,b)=>b.reach-a.reach)[0];if(best&&posts.length>=3){const m=xfOf(best,x);out.push(`Bester Post: „${best.caption||'Post'}“ mit ${nf(best.reach)} Reichweite${m?` (${dec(m)}× die Follower)`:''}.`)}
+  if(prev.length===days.length&&q.views>0){const p=Math.round((t.views-q.views)/q.views*100);out.push(`Aufrufe ${p>=0?'+':''}${p}% gegenüber den ${days.length} Tagen davor.`)}
+  const best=posts.filter(p=>val(p.views)!=null).sort((a,b)=>b.views-a.views)[0];if(best&&posts.length>=3){const m=xfOf(best,x);out.push(`Bester Post: „${best.caption||'Post'}“ mit ${nf(best.views)} Aufrufen.`)}
   const fs=fmtStats(posts);const R=fs.find(f=>f.t==='Reel'),C=fs.find(f=>f.t!=='Reel');
   if(R&&C&&C.reach>0&&R.n>=3&&C.n>=3){const k=R.reach/C.reach;out.push(k>=1.1?`Reels erreichen im Schnitt ${dec(k)}× so viele Leute wie ${PL[C.t]||C.t} (${R.n} Reels, ${C.n} ${PL[C.t]||C.t}).`:k<=0.9?`${PL[C.t]||C.t} erreichen im Schnitt mehr Leute als Reels.`:`Reels und ${PL[C.t]||C.t} erreichen ähnlich viele Leute.`)}
   if(t.follows!=null&&t.profile_views>0)out.push(`${dec(t.follows/t.profile_views*100)}% der Profilbesuche werden zu Follows (${nf(t.follows)} von ${nf(t.profile_views)}).`);
@@ -743,12 +754,15 @@ function renderDash(){
   if(cur==='all')renderAll();else renderAcc();
   if(ro)ro.disconnect();const svg=$('rchart');if(svg){ro=new ResizeObserver(drawChart);ro.observe(svg)}
 }
-function sumAcc(dfn,pfn){const T={reach:0,views:0,profile_views:0,interactions:0,follows:0},Q={reach:0,views:0,profile_views:0,interactions:0,follows:0};let fol=0,full=true,fk=false;const us=Object.keys(ACC).filter(u=>dataBy[u]);
-  us.forEach(u=>{const x=dataBy[u],d=dfn(x),p=pfn(x),t=tot(d),q=tot(p);fol+=x.followers||0;if(p.length!==d.length)full=false;['reach','views','profile_views','interactions'].forEach(k=>{T[k]+=t[k];Q[k]+=q[k]});if(t.follows!=null){T.follows+=t.follows;fk=true}if(q.follows==null)Q.follows=null;else if(Q.follows!=null)Q.follows+=q.follows});
+function sumAcc(dfn,pfn){const T={reach:0,views:0,profile_views:0,interactions:0,follows:0,unfollows:0,likes:0,comments:0,shares:0,saves:0,eng:0,hasEng:false},Q={reach:0,views:0,profile_views:0,interactions:0,follows:0,unfollows:0,likes:0,comments:0,shares:0,saves:0,eng:0,hasEng:false};let fol=0,full=true,fk=false;const us=Object.keys(ACC).filter(u=>dataBy[u]);
+  us.forEach(u=>{const x=dataBy[u],d=dfn(x),p=pfn(x),t=tot(d),q=tot(p);fol+=x.followers||0;if(p.length!==d.length)full=false;['reach','views','profile_views','interactions','likes','comments','shares','saves','eng'].forEach(k=>{T[k]+=t[k];Q[k]+=q[k]});T.hasEng=T.hasEng||t.hasEng;Q.hasEng=Q.hasEng||q.hasEng;if(t.unfollows!=null)T.unfollows+=t.unfollows;if(t.follows!=null){T.follows+=t.follows;fk=true}if(q.follows==null)Q.follows=null;else if(Q.follows!=null)Q.follows+=q.follows});
   const sumS=k=>{const m={};us.forEach(u=>dfn(dataBy[u]).forEach(z=>{m[z.d]=(m[z.d]||0)+Math.max(0,z[k]||0)}));return spark(Object.keys(m).sort().map(d=>m[d]),MET[k][1])};
   return {T,Q,fol,full,fk,us,sumS}}
-function kpi4(fol,T,Q,full,fk,sp,sub,folSub){const D=(k)=>full&&(k!=='follows'||fk)?dl(T[k],Q[k]):'';
-  return `<div class="kpis k4">${tile('Follower',nf(fol),'','',folSub)}${tile('Neue Follows',fk?nf(T.follows):'–',D('follows'),sp('follows'),fk?sub:'nur 30 Tage verfügbar')}${tile('Reichweite',nf(T.reach),D('reach'),sp('reach'),sub)}${tile('Profilbesuche',nf(T.profile_views),D('profile_views'),sp('profile_views'),sub)}</div>`}
+function kpi4(fol,T,Q,full,fk,sp,sub,folSub){const D=(k)=>full?dl(T[k],Q[k]):'';
+  const net=fk?T.follows-(T.unfollows||0):null;const fs=fk?`${net>=0?'+':''}${nf(net)} netto (+${nf(T.follows)} / −${nf(T.unfollows||0)})`:'Follow-Daten erst ab 100 Followern';
+  const sr=T.hasEng&&T.views?T.shares/T.views:null,sq=Q.hasEng&&Q.views?Q.shares/Q.views:null,er=T.hasEng&&T.views?T.eng/T.views:null,eq=Q.hasEng&&Q.views?Q.eng/Q.views:null;
+  const dr=(a,b)=>full&&a!=null&&b?dl(a,b):'';
+  return `<div class="kpis k4">${tile('Follower',nf(fol),'','',fs)}${tile('Aufrufe',nf(T.views),D('views'),sp('views'),sub)}${tile('Share Rate',pct(sr),dr(sr,sq),'',T.hasEng?nf(T.shares)+' Shares pro 100 Aufrufe':'kommt mit dem nächsten Check')}${tile('Engagement',pct(er),dr(er,eq),'',T.hasEng?`${nf(T.likes)} Likes · ${nf(T.comments)} Komm. · ${nf(T.shares)} Shares · ${nf(T.saves)} Saves`:'')}</div>`}
 const FZO={Muster:0,Test:1,Hypothese:2,Trend:3};const hidden={};let hideArm='';
 const hk=s=>'h'+[...String(s)].reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,7).toString(36);
 const xB=k=>`<button type="button" class="xh ${hideArm===k?'arm':''}" data-hide="${k}" aria-label="Entfernen" title="Entfernen">${hideArm===k?'Entfernen?':'✕'}</button>`;
@@ -756,27 +770,28 @@ function fzItems(acc,extra){let ns=(review.notes||[]).filter(n=>n.kind!=='Offen'
 function fzCard(head,items){const hkH=head?hk('title|'+head):'';if(head&&hidden[hkH])head='';if(!head&&!items.length)return '';
   return `<div class="card fz">${head?`<p class="fzh"><span>${esc(head)}</span>${xB(hkH)}</p>`:''}${items.length?`<ul class="fzl">${items.map(i=>`<li><span class="ev2 e-${esc(i.k)}">${esc(i.k)}</span><span class="ft">${i.a?`<b>${esc(i.a)}</b> `:''}${esc(i.t)}</span>${i.key?xB(i.key):''}</li>`).join('')}</ul>`:''}</div>`}
 const secH=(t,sm,right)=>`<h2 class="sec">${esc(t)}${sm?` <small>${esc(sm)}</small>`:''}${right||''}</h2>`;
-function pGridL(list,dot,ho){const av={};list.forEach(o=>{if(av[o.u])return;const rs=(dataBy[o.u].posts||[]).map(p=>val(p.reach)).filter(v=>v!=null);av[o.u]=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:0});
-  return `<div class="pgrid">${list.map((o,i)=>{const p=o.p,x=dataBy[o.u],im=imgOf(p),m=xfOf(p,x),a=av[o.u],hot=!dot&&a&&val(p.reach)!=null&&p.reach>=a*1.2,rv=ho&&rvOf(p);return `<button type="button" class="pt ${hot?'hot':''}" data-i="${i}" aria-label="${esc(p.caption||'Post')}">${im?`<img src="${im}" alt="" loading="lazy">`:`<span class="noimg">${esc(p.caption||'Post')}</span>`}<span class="pk">${ki(p.type)}</span>${dot?`<span class="pa ${accC(ACC[o.u][1])}"><span class="dot"></span>${esc(ACC[o.u][0])}</span>`:''}${rv?`<span class="ps" title="Hook / Optik">H ${rv.hs} · O ${rv.vs}</span>`:''}<span class="pr"><b>${val(p.reach)!=null?nf(p.reach):'–'}</b>${m!=null?` · ${dec(m)}×`:''}<br><small>${esc(dDe(p.date))}</small></span></button>`}).join('')}</div>`}
+function pGridL(list,dot,ho){const av={};list.forEach(o=>{if(av[o.u])return;const rs=(dataBy[o.u].posts||[]).map(p=>val(p.views)).filter(v=>v!=null);av[o.u]=rs.length?rs.reduce((a,b)=>a+b,0)/rs.length:0});
+  return `<div class="pgrid">${list.map((o,i)=>{const p=o.p,x=dataBy[o.u],im=imgOf(p),m=xfOf(p,x),a=av[o.u],hot=!dot&&a&&val(p.views)!=null&&p.views>=a*1.2,rv=ho&&rvOf(p);return `<button type="button" class="pt ${hot?'hot':''}" data-i="${i}" aria-label="${esc(p.caption||'Post')}">${im?`<img src="${im}" alt="" loading="lazy">`:`<span class="noimg">${esc(p.caption||'Post')}</span>`}<span class="pk">${ki(p.type)}</span>${dot?`<span class="pa ${accC(ACC[o.u][1])}"><span class="dot"></span>${esc(ACC[o.u][0])}</span>`:''}${rv?`<span class="ps" title="Hook / Optik">H ${rv.hs} · O ${rv.vs}</span>`:''}<span class="pr"><b>${val(p.views)!=null?nf(p.views):'–'}</b> <small>Aufrufe</small>${srOf(p)!=null?` · ${pct(srOf(p))} Shares`:''}<br><small>${esc(dDe(p.date))}</small></span></button>`}).join('')}</div>`}
 function accRow(u){const x=dataBy[u];const [name,cls]=ACC[u];
   if(!x)return `<div class="arow ${accC(cls)} off"><span class="ra"><span class="dot"></span><b>${esc(name)}</b><small>noch keine Daten</small></span></div>`;
   const d=rangeDays(x),p=prevDays(x),t=tot(d),q=tot(p),full=p.length===d.length;
-  const rc=q.reach&&full?(t.reach-q.reach)/q.reach:null,amp=rc==null?['g','–']:rc>=.1?['ok','läuft']:rc<=-.1?['bad','schwächer']:['mid','stabil'];
+  const rc=q.views&&full?(t.views-q.views)/q.views:null,amp=rc==null?['g','–']:rc>=.1?['ok','läuft']:rc<=-.1?['bad','schwächer']:['mid','stabil'];
   const lp=(x.posts||[]).map(z=>z.date).filter(Boolean).sort().pop(),ld=lp?Math.round((Date.now()-new Date(lp+'T12:00:00'))/864e5):null;
-  return `<button type="button" class="arow ${accC(cls)}" data-u="${u}"><span class="ra"><span class="dot"></span><b>${esc(name)}</b><small class="${ld>7?'late':''}">${ld==null?'':ld<=0?'heute gepostet':'letzter Post vor '+ld+(ld===1?' Tag':' Tagen')}</small></span><span class="rb"><small>Follower</small><b>${nf(x.followers)}</b></span><span class="rb"><small>Reichweite</small><b>${nf(t.reach)}</b>${full?dl(t.reach,q.reach):''}</span><span class="amp ${amp[0]}">${amp[1]}</span></button>`}
+  return `<button type="button" class="arow ${accC(cls)}" data-u="${u}"><span class="ra"><span class="dot"></span><b>${esc(name)}</b><small class="${ld>7?'late':''}">${ld==null?'':ld<=0?'heute gepostet':'letzter Post vor '+ld+(ld===1?' Tag':' Tagen')}</small></span><span class="rb"><small>Follower</small><b>${nf(x.followers)}</b></span><span class="rb"><small>Aufrufe</small><b>${nf(t.views)}</b>${full?dl(t.views,q.views):''}</span><span class="rb"><small>Share Rate</small><b>${t.hasEng&&t.views?pct(t.shares/t.views):'–'}</b></span><span class="amp ${amp[0]}">${amp[1]}</span></button>`}
 function renderAll(){
   const [,,n]=prevRange();const sub=`${n} Tage`;
   const S=sumAcc(rangeDays,prevDays);
   const ap=[];S.us.forEach(u=>(dataBy[u].posts||[]).forEach(p=>ap.push({p,u})));
   let tp=ap.filter(o=>o.p.date>=rFrom&&o.p.date<=rTo),tl='im Zeitraum';if(tp.length<4){tp=ap;tl='seit 2024'}
-  shown=tp.filter(o=>val(o.p.reach)!=null).sort((a,b)=>b.p.reach-a.p.reach).slice(0,8);
-  dash.innerHTML=`${secH('Zahlen',sub+' · alle Accounts')}${kpi4(S.fol,S.T,S.Q,S.full,S.fk,S.sumS,sub,S.us.length+' Accounts')}
+  shown=tp.filter(o=>val(o.p.views)!=null).sort((a,b)=>b.p.views-a.p.views).slice(0,8);
+  const st=Object.values(dataBy).map(x=>x.updated||'').sort().pop()||'';
+  dash.innerHTML=`${secH('Zahlen',sub+' · alle Accounts'+(st?' · Stand '+st:''))}${kpi4(S.fol,S.T,S.Q,S.full,S.fk,S.sumS,sub,S.us.length+' Accounts')}
   ${secH('Fazit')}${fzCard(latest&&latest.title,fzItems(null))}
-  ${secH('Top-Posts',tl+' · antippen für Details')}${pGridL(shown,true,false)}
+  ${secH('Top-Posts',tl+' · nach Aufrufen · antippen für Details')}${pGridL(shown,true,false)}
   ${secH('Accounts')}<div class="arows">${Object.keys(ACC).map(accRow).join('')}</div>
   ${ideaCard()}
   <details class="more" id="more" ${moreOpen?'open':''}><summary>Mehr Details</summary>
-  <div class="kpis k4">${tile('Views',nf(S.T.views),S.full?dl(S.T.views,S.Q.views):'',S.sumS('views'),sub)}${tile('Interaktionen',nf(S.T.interactions),S.full?dl(S.T.interactions,S.Q.interactions):'',S.sumS('interactions'),sub)}</div>
+  <div class="kpis k4">${tile('Erreichte Konten',nf(S.T.reach),S.full?dl(S.T.reach,S.Q.reach):'',S.sumS('reach'),sub)}${tile('Profilbesuche',nf(S.T.profile_views),S.full?dl(S.T.profile_views,S.Q.profile_views):'',S.sumS('profile_views'),sub)}</div>
   ${chartCard('Verlauf pro Account')}
   <div class="two">${fmtCard(ap.map(o=>o.p),'alle Accounts')}${hoCard(null,ap.map(o=>o.p),true)}</div>${lCard()}</details>`;
   moreHook();
@@ -791,7 +806,7 @@ async function ideaToPlan(id){const i=(ideas.items||[]).find(z=>z.id===id);if(!i
 function accCard(u){const x=dataBy[u];const [name,cls]=ACC[u];
   if(!x)return `<div class="acard ${accC(cls)} off"><div class="ah"><span class="dot"></span><b>${esc(name)}</b></div><span class="s">${esc(HANDLE[u])}: noch keine Daten</span></div>`;
   const d=rangeDays(x),p=prevDays(x),t=tot(d),q=tot(p),full=p.length===d.length;
-  const rc=q.reach&&full?(t.reach-q.reach)/q.reach:null,amp=rc==null?['g','–']:rc>=.1?['ok','läuft']:rc<=-.1?['bad','schwächer']:['mid','stabil'];
+  const rc=q.views&&full?(t.views-q.views)/q.views:null,amp=rc==null?['g','–']:rc>=.1?['ok','läuft']:rc<=-.1?['bad','schwächer']:['mid','stabil'];
   const lp=(x.posts||[]).map(p=>p.date).filter(Boolean).sort().pop(),ld=lp?Math.round((Date.now()-new Date(lp+'T12:00:00'))/864e5):null;
   return `<button type="button" class="acard ${accC(cls)}" data-u="${u}"><div class="ah"><span class="dot"></span><b>${esc(name)}</b><span class="amp ${amp[0]}">${amp[1]}</span></div><span class="s">${esc(HANDLE[u])}${ld!=null?` · <span class="${ld>7?'late':''}">letzter Post ${ld<=0?'heute':ld===1?'gestern':'vor '+ld+' Tagen'}</span>`:''}</span>
   <div class="am"><div><span>Follower</span><b>${nf(x.followers)}</b></div><div><span>Neue Follows</span><b>${t.follows==null?'–':nf(t.follows)}</b>${full&&t.follows!=null?dl(t.follows,q.follows):''}</div><div><span>Reichweite</span><b>${nf(t.reach)}</b>${full?dl(t.reach,q.reach):''}</div><div><span>Profilbesuche</span><b>${nf(t.profile_views)}</b>${full?dl(t.profile_views,q.profile_views):''}</div></div>
@@ -809,8 +824,8 @@ function lCard(){const acc=cur==='all'?null:ACC[cur][0];
   const own=learn.filter(l=>!acc||l.account===acc||l.account==='Alle').slice(0,5);
   const lt=latest&&(cur==='all'||cur==='ellyy_mi')?(latest.tests||[]):[];
   return `<div class="card"><h3>Learnings & nächste Tests <a class="sm" href="#brand">+ festhalten</a></h3>${own.length?`<ul class="clean">${own.map(l=>`<li>${esc(l.text)} <span class="s">· ${esc(l.account||'')}${l.source?', '+esc(l.source):''}</span></li>`).join('')}</ul>`:`<p class="s">Noch keine Learnings${acc?' für '+esc(acc):''}. Mit „+ festhalten“ unter Brand eintragen.</p>`}${lt.length?`<h4>Nächste Tests</h4><ul class="clean">${lt.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}</div>`}
-const COLS=[['date','Datum'],['caption','Post'],['type','Typ'],['reach','Reichweite'],['xf','× Follower'],['views','Views'],['likes','Likes'],['comments','Komm.'],['saves','Saves'],['shares','Shares'],['follows','Follows'],['er','Engagement']];
-function sv(p,k,x){if(k==='xf')return xfOf(p,x);if(k==='er')return erOf(p);if(k==='date'||k==='caption'||k==='type')return String(p[k]||'');return val(p[k])}
+const COLS=[['date','Datum'],['caption','Post'],['type','Typ'],['views','Aufrufe'],['reach','Erreicht'],['watch','Watchtime'],['skip','Skip-Rate'],['likes','Likes'],['comments','Komm.'],['shares','Shares'],['saves','Saves'],['sr','Share Rate'],['er','Engagement']];
+function sv(p,k,x){if(k==='sr')return srOf(p);if(k==='er')return erOf(p);if(k==='date'||k==='caption'||k==='type')return String(p[k]||'');return val(p[k])}
 function renderAcc(){
   const x=dataBy[cur];const [name,cls]=ACC[cur];
   if(!x){dash.innerHTML=`<button type="button" class="btn ghost back" data-u="all">← Alle Accounts</button><div class="empty">${esc(HANDLE[cur])}: noch keine Daten. Kommt automatisch, sobald der Token für diesen Account da ist.</div>`;return}
@@ -822,16 +837,16 @@ function renderAcc(){
   shown=(inR.length?inR:(x.posts||[])).filter(p=>typeF==='Alle'||(p.type||'Bild')===typeF).map(p=>({p,u:cur}));
   shown.sort((a,b)=>{const A=sv(a.p,sortK,x),B=sv(b.p,sortK,x);if(A==null&&B==null)return 0;if(A==null)return 1;if(B==null)return -1;return (A<B?-1:A>B?1:0)*sortD});
   const pvRate=t.reach?t.profile_views/t.reach:0,fRate=t.follows!=null&&t.profile_views?t.follows/t.profile_views:null;
-  const ex=[];if(full&&q.reach>0){const pc=Math.round((t.reach-q.reach)/q.reach*100);ex.push({k:'Trend',t:`Reichweite ${pc>=0?'+':''}${pc}% ggü. davor`})}if(fRate!=null)ex.push({k:'Trend',t:`${dec(fRate*100)}% der Profilbesuche folgen`});
+  const ex=[];if(full&&q.views>0){const pc=Math.round((t.views-q.views)/q.views*100);ex.push({k:'Trend',t:`Aufrufe ${pc>=0?'+':''}${pc}% ggü. davor`})}if(fRate!=null)ex.push({k:'Trend',t:`${dec(fRate*100)}% der Profilbesuche folgen`});
   dash.innerHTML=`<div class="ahead ${accC(cls)}"><button type="button" class="btn ghost back" data-u="all">← Alle</button><span class="dot"></span><h2>${esc(name)}</h2><span class="s">${esc(HANDLE[cur])} · Stand ${esc(x.updated)}</span></div>
   ${secH('Zahlen',sub)}${kpi4(x.followers,t,q,full,t.follows!=null,sp,sub,'aktuell')}
   ${secH('Fazit')}${fzCard('',fzItems(name,ex))}
   ${secH(inR.length?'Posts im Zeitraum':'Alle Posts','',`<span class="sp"></span><span class="seg sm" id="ptf" role="group" aria-label="Typ">${types.map(ty=>`<button type="button" data-t="${esc(ty)}" aria-pressed="${ty===typeF}">${esc(ty==='Alle'?'Alle':PL[ty]||ty)}</button>`).join('')}</span><span class="seg sm" role="group" aria-label="Ansicht"><button type="button" data-pg="grid" aria-pressed="${pgv==='grid'}">Grid</button><button type="button" data-pg="table" aria-pressed="${pgv==='table'}">Tabelle</button></span>`)}
   ${pgv==='grid'?pGridL(shown,false,true):`<div class="tbl card"><table><thead><tr>${COLS.map(([k,l])=>`<th class="${['date','caption','type'].includes(k)?'':'n'}" aria-sort="${sortK===k?(sortD>0?'ascending':'descending'):'none'}"><button type="button" class="sb" data-s="${k}">${l}${sortK===k?(sortD>0?' ↑':' ↓'):''}</button></th>`).join('')}</tr></thead><tbody>
-  ${shown.map((o,i)=>{const p=o.p,m=xfOf(p,x),e=erOf(p),c=v=>val(v)!=null?esc(nf(v)):'–';return `<tr><td>${esc(dDe(p.date))}</td><td><button type="button" class="lnk" data-i="${i}">${esc(p.caption||'Post')}</button></td><td><span class="kk">${ki(p.type)}${esc(p.type)}</span></td><td class="n"><b>${c(p.reach)}</b></td><td class="n">${m!=null?dec(m)+'×':'–'}</td><td class="n">${c(p.views)}</td><td class="n">${c(p.likes)}</td><td class="n">${c(p.comments)}</td><td class="n">${c(p.saves)}</td><td class="n">${c(p.shares)}</td><td class="n">${c(p.follows)}</td><td class="n">${e!=null?dec(e*100)+'%':'–'}</td></tr>`}).join('')}
+  ${shown.map((o,i)=>{const p=o.p,m=xfOf(p,x),e=erOf(p),c=v=>val(v)!=null?esc(nf(v)):'–';return `<tr><td>${esc(dDe(p.date))}</td><td><button type="button" class="lnk" data-i="${i}">${esc(p.caption||'Post')}</button></td><td><span class="kk">${ki(p.type)}${esc(p.type)}</span></td><td class="n"><b>${c(p.views)}</b></td><td class="n">${c(p.reach)}</td><td class="n">${secs(p.watch)}</td><td class="n">${skp(p.skip)}</td><td class="n">${c(p.likes)}</td><td class="n">${c(p.comments)}</td><td class="n">${c(p.shares)}</td><td class="n">${c(p.saves)}</td><td class="n">${pct(srOf(p))}</td><td class="n">${pct(e)}</td></tr>`}).join('')}
   </tbody></table></div>`}
   <details class="more" id="more" ${moreOpen?'open':''}><summary>Mehr Details</summary>
-  <div class="kpis k4">${tile('Views',nf(t.views),full?dl(t.views,q.views):'',sp('views'),sub)}${tile('Interaktionen',nf(t.interactions),full?dl(t.interactions,q.interactions):'',sp('interactions'),sub)}</div>
+  <div class="kpis k4">${tile('Erreichte Konten',nf(t.reach),full?dl(t.reach,q.reach):'',sp('reach'),sub)}${tile('Profilbesuche',nf(t.profile_views),full?dl(t.profile_views,q.profile_views):'',sp('profile_views'),sub)}</div>
   <div class="two">${chartCard('Verlauf pro Tag')}<div class="card"><h3>Vom Sehen zum Folgen</h3><div class="funnel">
       <div class="fs"><span>Reichweite</span><b>${nf(t.reach)}</b><i style="width:100%"></i></div>
       <div class="fs"><span>Profilbesuche</span><b>${nf(t.profile_views)} <em>${dec(pvRate*100)}%</em></b><i style="width:${Math.max(2,Math.min(100,pvRate*100))}%"></i></div>
@@ -886,13 +901,14 @@ dash.addEventListener('click',e=>{
 });
 function openPost(o){const p=o.p,x=dataBy[o.u];if(!x)return;const [name,cls]=ACC[o.u];
   const avg=k=>{const a=(x.posts||[]).map(q=>val(q[k])).filter(v=>v!=null);return a.length?a.reduce((s,v)=>s+v,0)/a.length:null};
-  const rows=[['views','Aufrufe'],['reach','Erreichte Konten'],['likes','Likes'],['comments','Kommentare'],['saves','Saves'],['shares','Shares'],['interactions','Interaktionen'],['follows','Follows'],['profile_visits','Profilbesuche']].filter(([k])=>val(p[k])!=null);
+  const rows=[['views','Aufrufe'],['reach','Erreichte Konten'],['watch','Watchtime (s)'],['skip','Skip-Rate (%)'],['shares','Shares'],['saves','Saves'],['likes','Likes'],['comments','Kommentare'],['follows','Follows']].filter(([k])=>val(p[k])!=null);
   const m=xfOf(p,x),e=erOf(p),u=safeUrl(p.link);
   $('aSheet').innerHTML=`<div class="ah ${accC(cls)}"><span class="dot"></span><b>${esc(name)}</b><span class="s">${esc(dDe(p.date))}</span><span class="kk" style="margin-left:auto">${ki(p.type)}${esc(p.type||'')}</span></div>
   ${imgOf(p)?`<img class="pbig" src="${imgOf(p)}" alt="">`:''}<h3 style="margin:4px 0 0">${esc(p.caption||'Post')}</h3>
-  <div class="pm"><div><span>Aufrufe</span><b>${val(p.views)!=null?nf(p.views):'–'}</b></div><div><span>Erreichte Konten</span><b>${val(p.reach)!=null?nf(p.reach):'–'}</b></div><div><span>× Follower</span><b>${m!=null?dec(m)+'×':'–'}</b></div></div>
+  <div class="pm p4"><div><span>Aufrufe</span><b>${val(p.views)!=null?nf(p.views):'–'}</b><small>${val(p.reach)!=null?nf(p.reach)+' Konten erreicht':''}</small></div><div><span>Ø Watchtime</span><b>${secs(p.watch)}</b><small>${p.type==='Reel'?'pro Aufruf':'nur bei Reels'}</small></div><div><span>Skip-Rate</span><b>${skp(p.skip)}</b><small>${p.type==='Reel'?'in den ersten 3 s weg':'nur bei Reels'}</small></div><div><span>Share Rate</span><b>${pct(srOf(p))}</b><small>${val(p.shares)!=null?nf(p.shares)+' Shares':''}</small></div></div>
+  <div class="eng"><span>Engagement <b>${pct(e)}</b></span><span>${nf(val(p.likes)||0)} Likes</span><span>${nf(val(p.comments)||0)} Kommentare</span><span>${nf(val(p.shares)||0)} Shares</span><span>${nf(val(p.saves)||0)} Saves</span></div>
   ${rvOf(p)?`<div class="rvb"><div class="rvr"><span>Hook</span>${sc10(rvOf(p).hs)}</div><p>${esc(rvOf(p).hook)}</p><div class="rvr"><span>Optik</span>${sc10(rvOf(p).vs)}</div><p>${esc(rvOf(p).visual)}</p>${rvOf(p).tip?`<p class="tip"><b>Tipp:</b> ${esc(rvOf(p).tip)}</p>`:''}</div>`:''}
-  <table class="cmp"><thead><tr><th>Kennzahl</th><th class="n">Dieser Post</th><th class="n">Ø Account</th><th>Vergleich</th></tr></thead><tbody>${rows.map(([k,l])=>{const a=avg(k),v=p[k];const r=a?v/a:null;return `<tr><td>${l}</td><td class="n"><b>${nf(v)}</b></td><td class="n">${a!=null?nf(Math.round(a)):'–'}</td><td>${r!=null?`<span class="dl ${r>=1?'up':'dn'}">${dec(r)}× Ø</span>`:'–'}</td></tr>`}).join('')}</tbody></table>
+  <table class="cmp"><thead><tr><th>Kennzahl</th><th class="n">Dieser Post</th><th class="n">Ø aller Posts</th><th>Vergleich</th></tr></thead><tbody>${rows.map(([k,l])=>{const a=avg(k),v=p[k];const r=a?v/a:null;return `<tr><td>${l}</td><td class="n"><b>${nf(v)}</b></td><td class="n">${a!=null?nf(Math.round(a)):'–'}</td><td>${r!=null?`<span class="dl ${r>=1?'up':'dn'}">${dec(r)}× Ø</span>`:'–'}</td></tr>`}).join('')}</tbody></table>
   <div class="acts">${u?`<a class="btn ghost" href="${u}">Auf Instagram öffnen</a>`:''}<button type="button" class="btn" id="aClose">Schließen</button></div>`;
   $('aOv').classList.add('on');$('aSheet').scrollTop=0}
 $('aOv').addEventListener('click',e=>{if(e.target.id==='aOv'||e.target.id==='aClose')$('aOv').classList.remove('on')});
