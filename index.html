@@ -886,11 +886,11 @@ dash.addEventListener('click',e=>{
 });
 function openPost(o){const p=o.p,x=dataBy[o.u];if(!x)return;const [name,cls]=ACC[o.u];
   const avg=k=>{const a=(x.posts||[]).map(q=>val(q[k])).filter(v=>v!=null);return a.length?a.reduce((s,v)=>s+v,0)/a.length:null};
-  const rows=[['reach','Reichweite'],['views','Views'],['likes','Likes'],['comments','Kommentare'],['saves','Saves'],['shares','Shares'],['interactions','Interaktionen'],['follows','Follows'],['profile_visits','Profilbesuche']].filter(([k])=>val(p[k])!=null);
+  const rows=[['views','Aufrufe'],['reach','Erreichte Konten'],['likes','Likes'],['comments','Kommentare'],['saves','Saves'],['shares','Shares'],['interactions','Interaktionen'],['follows','Follows'],['profile_visits','Profilbesuche']].filter(([k])=>val(p[k])!=null);
   const m=xfOf(p,x),e=erOf(p),u=safeUrl(p.link);
   $('aSheet').innerHTML=`<div class="ah ${accC(cls)}"><span class="dot"></span><b>${esc(name)}</b><span class="s">${esc(dDe(p.date))}</span><span class="kk" style="margin-left:auto">${ki(p.type)}${esc(p.type||'')}</span></div>
   ${imgOf(p)?`<img class="pbig" src="${imgOf(p)}" alt="">`:''}<h3 style="margin:4px 0 0">${esc(p.caption||'Post')}</h3>
-  <div class="pm"><div><span>Reichweite</span><b>${val(p.reach)!=null?nf(p.reach):'–'}</b></div><div><span>× Follower</span><b>${m!=null?dec(m)+'×':'–'}</b></div><div><span>Engagement</span><b>${e!=null?dec(e*100)+'%':'–'}</b></div></div>
+  <div class="pm"><div><span>Aufrufe</span><b>${val(p.views)!=null?nf(p.views):'–'}</b></div><div><span>Erreichte Konten</span><b>${val(p.reach)!=null?nf(p.reach):'–'}</b></div><div><span>× Follower</span><b>${m!=null?dec(m)+'×':'–'}</b></div></div>
   ${rvOf(p)?`<div class="rvb"><div class="rvr"><span>Hook</span>${sc10(rvOf(p).hs)}</div><p>${esc(rvOf(p).hook)}</p><div class="rvr"><span>Optik</span>${sc10(rvOf(p).vs)}</div><p>${esc(rvOf(p).visual)}</p>${rvOf(p).tip?`<p class="tip"><b>Tipp:</b> ${esc(rvOf(p).tip)}</p>`:''}</div>`:''}
   <table class="cmp"><thead><tr><th>Kennzahl</th><th class="n">Dieser Post</th><th class="n">Ø Account</th><th>Vergleich</th></tr></thead><tbody>${rows.map(([k,l])=>{const a=avg(k),v=p[k];const r=a?v/a:null;return `<tr><td>${l}</td><td class="n"><b>${nf(v)}</b></td><td class="n">${a!=null?nf(Math.round(a)):'–'}</td><td>${r!=null?`<span class="dl ${r>=1?'up':'dn'}">${dec(r)}× Ø</span>`:'–'}</td></tr>`}).join('')}</tbody></table>
   <div class="acts">${u?`<a class="btn ghost" href="${u}">Auf Instagram öffnen</a>`:''}<button type="button" class="btn" id="aClose">Schließen</button></div>`;
