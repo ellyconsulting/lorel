@@ -371,6 +371,9 @@ main{max-width:1180px}
 .chip{min-height:32px;padding:5px 13px;font-size:12.5px}
 .seg button{padding:6px 12px;font-size:13px}
 
+/* ===== Likes & Plan ===== */
+.ia .lk{min-width:44px;justify-content:center}.ia .lk.on{color:#ff5c7a;border-color:rgba(255,92,122,.5);background:rgba(255,92,122,.12)}
+.ia .pl2.in{opacity:.6}
 /* ===== KPI v5 ===== */
 .pm.p4{grid-template-columns:repeat(4,1fr)}@media(max-width:560px){.pm.p4{grid-template-columns:1fr 1fr}}
 .pm small{display:block;font-size:11px;color:var(--soft);margin-top:2px}
@@ -923,7 +926,15 @@ const BASE_TAGS=['Motivation','Lustig','Business','Hustle','Hot Take','Storytell
 const FOR=['Elly','Laura','Laura + Elly','Moritz','Hustle House','Podcast'];let fFor=[];
 const paintFor=()=>{$('aFor').innerHTML=FOR.map(a=>`<button type="button" class="chip" data-a="${esc(a)}" aria-pressed="${fFor.includes(a)}">${esc(a)}</button>`).join('')};
 $('aFor').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;fFor=fFor.includes(a)?fFor.filter(x=>x!==a):[...fFor,a];paintFor()});
-let fSel='Alle',tSel='',fTags=[],fImg='',tagEdit='',rmArm='',rmId='';
+let prefsLoaded=false,prefsLast='',prefsT=null;
+const curPrefs=()=>({fSel,tSel,likeOnly,pAcc,pview,lFilter});
+function applyPrefs(p){if(!p||typeof p!=='object')return;
+  if(typeof p.fSel==='string')fSel=p.fSel;if(typeof p.tSel==='string')tSel=p.tSel;likeOnly=!!p.likeOnly;
+  if(typeof p.pAcc==='string')pAcc=p.pAcc;if(['cal','board','mine'].includes(p.pview)){pview=p.pview;document.querySelectorAll('#pv button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===pview)))}
+  if(typeof p.lFilter==='string')lFilter=p.lFilter;prefsLast=JSON.stringify(curPrefs());renderInspo();renderPlan();try{renderLearn();renderBrand()}catch(e){}}
+document.addEventListener('click',()=>{setTimeout(()=>{if(!db||!uid||!members[uid])return;const j=JSON.stringify(curPrefs());if(j===prefsLast)return;prefsLast=j;
+  clearTimeout(prefsT);prefsT=setTimeout(()=>{db.doc('members/'+uid).update({prefs:JSON.parse(j)}).catch(()=>{})},1200)},0)});
+let likeOnly=false,fSel='Alle',tSel='',fTags=[],fImg='',tagEdit='',rmArm='',rmId='';
 $('fm').innerHTML=FMT.map(f=>`<option>${f}</option>`).join('');
 const guessFmt=u=>/tiktok\.com/.test(u)?'TikTok':/youtu/.test(u)?'YouTube':/\/reel\//.test(u)?'Reel':/\/stories\//.test(u)?'Story':/\/p\//.test(u)?'Post':'Sonstiges';
 const fmtOf=x=>FMT.includes(x.format)?x.format:guessFmt(String(x.url||''));
@@ -933,12 +944,13 @@ const PLAY='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
 function renderInspo(){
   const cnt=allTags();
   const fc={};inspo.forEach(x=>{const f=fmtOf(x);fc[f]=(fc[f]||0)+1});
-  $('ifm').innerHTML=['Alle',...FMT.filter(f=>fc[f])].map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===fSel}">${f}${f==='Alle'?'':` <b style="opacity:.5;font-weight:500">${fc[f]}</b>`}</button>`).join('');
+  const myL=inspo.filter(x=>uid&&x.likes&&x.likes[uid]).length;
+  $('ifm').innerHTML=['Alle',...FMT.filter(f=>fc[f])].map(f=>`<button type="button" data-f="${f}" aria-pressed="${f===fSel&&!likeOnly}">${f}${f==='Alle'?'':` <b style="opacity:.5;font-weight:500">${fc[f]}</b>`}</button>`).join('')+(uid?`<button type="button" data-f="__like" aria-pressed="${likeOnly}">♥ Meine <b style="opacity:.5;font-weight:500">${myL}</b></button>`:'');
   const tl2=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
   $('itags').innerHTML=tl2.length?[`<button type="button" class="chip" data-t="" aria-pressed="${!tSel}">Alle Topics</button>`,...tl2.map(t=>`<button type="button" class="chip" data-t="${esc(t)}" aria-pressed="${t===tSel}">${esc(t)} <b>${cnt[t]}</b></button>`)].join(''):'';
-  const list=inspo.filter(x=>(fSel==='Alle'||fmtOf(x)===fSel)&&(!tSel||tagsOf(x).includes(tSel)));
+  const list=inspo.filter(x=>(likeOnly?!!(uid&&x.likes&&x.likes[uid]):(fSel==='Alle'||fmtOf(x)===fSel))&&(!tSel||tagsOf(x).includes(tSel)));
   if(!inspo.length){il.innerHTML='<div class="empty">Noch leer. Teil ein Reel über „Lorel Inspo“ oder tipp auf + Inspo.</div>';return}
-  if(!list.length){il.innerHTML='<div class="empty">Nichts mit diesem Filter.</div>';return}
+  if(!list.length){il.innerHTML=`<div class="empty">${likeOnly?'Du hast noch nichts mit ♥ markiert.':'Nichts mit diesem Filter.'}</div>`;return}
   il.innerHTML=list.map(x=>{const u=safeUrl(x.url);const f=fmtOf(x);const th=typeof x.thumb==='string'&&x.thumb.startsWith('data:image/')?x.thumb:'';const who=esc(x.by||'');const vid=/^[a-f0-9]{16,64}$/.test(String(x.video||''))?x.video:'';
     return `<article class="ic ${accC(String(x.account||'').split(/[,+]/)[0].trim())}" data-id="${esc(x.id)}">
     ${vid?`<button type="button" class="th" data-play="${vid}" aria-label="Video abspielen">`:`<a class="th" ${u?`href="${u}"`:''} aria-label="Öffnen">`}${th?`<img src="${esc(th)}" alt="" loading="lazy">`:`<span class="ph"><span>${PLAY}${esc(x.author?'@'+x.author:f)}</span></span>`}<span class="fm">${esc(f)}</span><span class="by"><span class="av s" title="${who}" style="width:30px;height:30px;box-shadow:0 0 0 2px #fff">${avIn(x.by)}</span></span>${vid?`<span class="pl">${PLAY}</span></button>`:'</a>'}
@@ -946,9 +958,18 @@ function renderInspo(){
     <div class="tg">${tagsOf(x).map(t=>`<span>${esc(t)}<button type="button" data-rt="${esc(t)}" aria-label="Tag ${esc(t)} entfernen">×</button></span>`).join('')}${tagEdit===x.id?`<input data-ti list="tagSug" placeholder="Tag + Enter" aria-label="Neuer Tag">`:`<button type="button" class="add" data-at>+ Tag</button>`}</div>
     ${x.note?`<div>${esc(x.note)}</div>`:''}
     ${x.analysis?`<details><summary>Claudes Analyse</summary><div class="an">${esc(x.analysis)}</div></details>`:`<div class="s">Analyse folgt heute Abend</div>`}</div>
-    <div class="ia"><label>Bild<input class="sr" type="file" accept="image/*" data-img></label><button type="button" class="rm ${rmArm===x.id?'c':''}" data-rm>${rmArm===x.id?'Sicher? Nochmal tippen':'Entfernen'}</button></div></article>`}).join('')+`<datalist id="tagSug">${[...new Set([...BASE_TAGS,...tl2])].map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`;
+    <div class="ia">${likeBtn(x)}${planBtn(x)}<label>Bild<input class="sr" type="file" accept="image/*" data-img></label><button type="button" class="rm ${rmArm===x.id?'c':''}" data-rm>${rmArm===x.id?'Sicher? Nochmal tippen':'Entfernen'}</button></div></article>`}).join('')+`<datalist id="tagSug">${[...new Set([...BASE_TAGS,...tl2])].map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`;
   const ti=il.querySelector('[data-ti]');if(ti)ti.focus();
 }
+const likeBtn=x=>{const L=x.likes&&typeof x.likes==='object'?x.likes:{};const ids=Object.keys(L).filter(k=>L[k]);const on=!!(uid&&L[uid]);const names=ids.map(k=>typeof L[k]==='string'?L[k]:(members[k]&&members[k].name)||'').filter(Boolean).join(', ');
+  return `<button type="button" class="lk ${on?'on':''}" data-like aria-pressed="${on}" title="${esc(names||'Noch keine Likes')}">${on?'♥':'♡'}${ids.length?' '+ids.length:''}</button>`};
+const inspoKind=x=>{const f=fmtOf(x);return f==='Carousel'?'Carousel':f==='Story'?'Story':'Reel'};
+const planBtn=x=>{const inP=!!tasks['insp_'+x.id];return `<button type="button" class="pl2 ${inP?'in':''}" data-toplan ${inP?'disabled':''}>${inP?'Im Plan ✓':'+ Plan'}</button>`};
+async function inspoToPlan(x){if(!db)return;const acc=String(x.account||'Elly').split(',')[0].trim()||'Elly';
+  const t=(x.author?'Idee nach @'+x.author:'Inspo umsetzen')+(tagsOf(x)[0]?' ('+tagsOf(x)[0]+')':'');
+  try{await db.doc('tasks/insp_'+x.id).set({title:t.slice(0,120),date:'',status:'Idee',account:acc,kind:inspoKind(x),link:String(x.url||''),note:String(x.analysis||x.note||'').slice(0,600),assignees:me?[me]:[],by:me||'',at:Date.now(),inspo:x.id})}catch(e){alertMsg('Konnte nicht in den Plan übernehmen.')}}
+async function toggleLike(x){if(!db||!uid)return;const L={...(x.likes&&typeof x.likes==='object'?x.likes:{})};if(L[uid])delete L[uid];else L[uid]=(members[uid]&&members[uid].name)||me||'Ich';
+  try{await db.doc('inspo/'+x.id).update({likes:L})}catch(e){alertMsg('Like ging nicht. Du brauchst Bearbeitungsrechte.')}}
 async function patchInspo(id,data){if(!db)return;try{await db.doc('inspo/'+id).update(data)}catch(err){alertMsg('Konnte nicht speichern. Du brauchst Bearbeitungsrechte.')}}
 function alertMsg(t){const s2=document.createElement('div');s2.className='empty';s2.textContent=t;il.prepend(s2);setTimeout(()=>s2.remove(),4000)}
 const byId=id=>inspo.find(x=>x.id===id);
@@ -956,9 +977,11 @@ il.addEventListener('click',e=>{const b=e.target.closest('[data-play]');if(!b)re
   il.querySelectorAll('video').forEach(v=>v.pause());
   const v=document.createElement('video');v.src='/b/'+b.dataset.play+'.mp4';v.controls=true;v.autoplay=true;v.playsInline=true;v.setAttribute('playsinline','');
   const d=document.createElement('div');d.className='th';d.appendChild(v);b.replaceWith(d);v.play().catch(()=>{})},true);
-$('ifm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fSel=b.dataset.f;renderInspo()});
+$('ifm').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.f==='__like'){likeOnly=!likeOnly}else{likeOnly=false;fSel=b.dataset.f}renderInspo()});
 $('itags').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tSel=b.dataset.t;renderInspo()});
 il.addEventListener('click',e=>{const card=e.target.closest('.ic');if(!card)return;const id=card.dataset.id,x=byId(id);if(!x)return;
+  if(e.target.closest('[data-like]')){toggleLike(x);return}
+  if(e.target.closest('[data-toplan]')){inspoToPlan(x);return}
   if(e.target.closest('[data-at]')){tagEdit=id;rmArm='';renderInspo();return}
   const rt=e.target.closest('[data-rt]');if(rt){patchInspo(id,{tags:tagsOf(x).filter(t=>t!==rt.dataset.rt)});return}
   if(e.target.closest('[data-rm]')){if(rmArm!==id){rmArm=id;renderInspo();return}rmId=id;rmArm='';$('cTx').textContent=`Das ${fmtOf(x)}${x.author?' von @'+x.author:''} verschwindet für alle aus dem Board.`;$('cOv').classList.add('on');renderInspo();return}
@@ -1049,12 +1072,13 @@ const timer=setTimeout(()=>{if(!db)pvEl.innerHTML='<div class="empty">Daten gera
   (async()=>{try{usr=await window.claude.use('user');uid=usr?await usr.id():null}catch(e){uid=null}
     let first=true;
     db.collection('members').onSnapshot(sn=>{for(const k in members)delete members[k];sn.docs.forEach(d=>{members[d.id]=d.data()});
+      if(uid&&members[uid]&&members[uid].prefs&&!prefsLoaded){prefsLoaded=true;applyPrefs(members[uid].prefs)}
       if(uid&&members[uid]&&members[uid].person){me=members[uid].person;try{localStorage.setItem('lorel-me',me)}catch(e){}}
       setMe();renderHome();renderPlan();renderInspo();renderLearn();
       if(first&&!sn.metadata?.fromCache){first=false;if(uid&&!members[uid])openP()}},()=>{});
   })();
   db.collection('comments').orderBy('at','asc').limit(1000).onSnapshot(sn=>{cms.length=0;sn.docs.forEach(d=>cms.push({...d.data(),id:d.id}));renderCm();renderPlan();renderHome()},()=>{});
-  db.collection('tasks').onSnapshot(sn=>{for(const k in tasks)delete tasks[k];sn.docs.forEach(d=>{tasks[d.id]=d.data()});renderHome();renderPlan();if(location.hash==='#analytics'&&cur==='all')renderDash()},()=>{pvEl.innerHTML='<div class="empty">Plan konnte nicht laden.</div>'});
+  db.collection('tasks').onSnapshot(sn=>{for(const k in tasks)delete tasks[k];sn.docs.forEach(d=>{tasks[d.id]=d.data()});renderHome();renderPlan();renderInspo();if(location.hash==='#analytics'&&cur==='all')renderDash()},()=>{pvEl.innerHTML='<div class="empty">Plan konnte nicht laden.</div>'});
   db.collection('inspo').orderBy('at','desc').limit(100).onSnapshot(sn=>{inspo.length=0;sn.docs.forEach(d=>inspo.push({...d.data(),id:d.id}));if(rmId&&!byId(rmId))rmId='';renderInspo()},()=>{il.innerHTML='<div class="empty">Board konnte nicht laden.</div>'});
   db.collection('brand').onSnapshot(sn=>{brand.length=0;sn.docs.forEach(d=>brand.push({...d.data(),id:d.id}));brand.sort((x,y)=>(x.order||0)-(y.order||0));renderBrand()},()=>{});
   db.collection('learnings').orderBy('at','desc').limit(200).onSnapshot(sn=>{learn.length=0;sn.docs.forEach(d=>learn.push({...d.data(),id:d.id}));renderLearn()},()=>{lList.innerHTML='<div class="empty">Learnings konnten nicht laden.</div>'});
